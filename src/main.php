@@ -27,6 +27,14 @@ include_once __DIR__ . DIRECTORY_SEPARATOR . 'init.php';
 // This definitely needs to be thought through on how we can improve it, as it's very complex now
 ob_start();
 try {
+	$memoryLimit = getenv('BUDDY_MEMORY_LIMIT');
+	if ($memoryLimit === false) {
+		$memoryLimit = '384M';
+	}
+	if ($memoryLimit !== '0' && ini_set('memory_limit', $memoryLimit) === false) {
+		throw new RuntimeException("Failed to apply BUDDY_MEMORY_LIMIT=$memoryLimit");
+	}
+
 	QueryProcessor::init();
 	$settings = QueryProcessor::getSettings();
 	$initBuffer = ob_get_clean();
@@ -105,8 +113,7 @@ $server->beforeStart(
 	->beforeStart(
 		static function () {
 			$settings = QueryProcessor::getSettings();
-			// Configure PHP memory limit and post data sizeMetricThreadTest.php
-			ini_set('memory_limit', '384M');
+			// Configure PHP post data size
 			ini_set('post_max_size', $settings->maxAllowedPacket);
 			// Disable JIT because there is almost no benefit in our cases, and we encounter
 			// weird issues with JIT in some instances of comment removal regex.

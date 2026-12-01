@@ -93,6 +93,9 @@ To run a Buddy instance from the command line interface (CLI), use the following
 
 You can find more detailed information on the Manticore executor [here](https://github.com/manticoresoftware/executor).
 
+### PHP memory limit
+
+Buddy sets PHP's `memory_limit` to `384M` by default. You can set `BUDDY_MEMORY_LIMIT` in the environment that starts Buddy to override that limit. Set `BUDDY_MEMORY_LIMIT=0` to keep the effective limit from the PHP configuration instead (this can be unlimited if PHP is already configured that way).
 
 ### Development
 

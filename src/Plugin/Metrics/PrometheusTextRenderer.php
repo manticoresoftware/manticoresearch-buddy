@@ -12,7 +12,7 @@ final class PrometheusTextRenderer {
 	 * @param array<string, Metric> $metrics
 	 */
 	public static function render(array $metrics): string {
-		$result = [];
+		$result = '';
 		foreach ($metrics as $metricName => $metric) {
 			$info = (string)$metric['info'];
 			$type = (string)$metric['type'];
@@ -22,19 +22,19 @@ final class PrometheusTextRenderer {
 				$deprecatedUse = $metric['deprecated_use'];
 			}
 			if (is_string($deprecatedUse) && $deprecatedUse !== '') {
-				$result[] = "# DEPRECATED: manticore_$metricName use manticore_$deprecatedUse\n";
+				$result .= "# DEPRECATED: manticore_$metricName use manticore_$deprecatedUse\n";
 			}
-			$result[] = "# HELP manticore_$metricName $info\n";
-			$result[] = "# TYPE manticore_$metricName $type\n";
+			$result .= "# HELP manticore_$metricName $info\n";
+			$result .= "# TYPE manticore_$metricName $type\n";
 
 			foreach ($metric['data'] as $data) {
 				$label = self::formatLabel($data['label']);
 				$value = self::stringifyValue(self::formatValue($data['value']));
-				$result[] = "manticore_$metricName$label $value\n";
+				$result .= "manticore_$metricName$label $value\n";
 			}
 		}
 
-		return implode('', $result);
+		return $result;
 	}
 
 	/**
