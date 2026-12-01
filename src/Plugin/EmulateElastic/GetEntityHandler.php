@@ -38,9 +38,9 @@ class GetEntityHandler extends BaseEntityHandler {
 	 */
 	public function run(): Task {
 		$taskFn = static function (Payload $payload, HTTPClient $manticoreClient): TaskResult {
-			[$entityId, $entityIndex] = self::getEntityInfo($payload->path, $manticoreClient);
+			$entity = Entity::fromPath($payload->path, $manticoreClient);
 
-			$resp = self::get($entityId, $entityIndex, $manticoreClient);
+			$resp = self::get($entity);
 			return TaskResult::raw($resp);
 		};
 
@@ -51,9 +51,7 @@ class GetEntityHandler extends BaseEntityHandler {
 
 	/**
 	 *
-	 * @param string $entityId
-	 * @param string $entityIndex
-	 * @param HttpClient $manticoreClient
+	 * @param Entity $entity
 	 * @return array{
 	 * found: bool,
 	 * _source?: array<mixed>,
@@ -65,26 +63,21 @@ class GetEntityHandler extends BaseEntityHandler {
 	 * _version?:int
 	 * }
 	 */
-	public static function get(string $entityId, string $entityIndex, HTTPClient $manticoreClient): array {
-		$systemClient = $manticoreClient->getSystemClient();
-		$query = 'SELECT _source FROM ' . self::ENTITY_TABLE . " WHERE _id='{$entityId}'";
-		if ($entityIndex) {
-			$query  .= " AND _index='{$entityIndex}'";
-		}
+	public static function get(Entity $entity): array {
 		/** @var array{error?:string,0:array{data?:array<array{_source:string}>}} $queryResult */
-		$queryResult = $systemClient->sendRequest($query)->getResult();
+		$queryResult = $entity->selectSource(matchEmptyIndex: false)->getResult();
 		if (isset($queryResult['error']) || !isset($queryResult[0]['data']) || !$queryResult[0]['data']) {
 			//! try to get from query map ( map name from request info? )
 			return [
-				'_id' => $entityId,
-				'_index' => $entityIndex,
+				'_id' => $entity->id,
+				'_index' => $entity->index,
 				'_type' => '_doc',
 				'found' => false,
 			];
 		}
 		return [
-			'_id' => $entityId,
-			'_index' => $entityIndex,
+			'_id' => $entity->id,
+			'_index' => $entity->index,
 			'_primary_term' => 1,
 			'_seq_no' => 0,
 			'_source' => (array)simdjson_decode($queryResult[0]['data'][0]['_source'], true),

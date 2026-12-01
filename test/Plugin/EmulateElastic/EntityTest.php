@@ -9,13 +9,13 @@
  program; if not, see <https://www.gnu.org/licenses/>.
 */
 
-use Manticoresearch\Buddy\Base\Plugin\EmulateElastic\AddEntityHandler;
+use Manticoresearch\Buddy\Base\Plugin\EmulateElastic\Entity;
 use Manticoresearch\Buddy\Core\Error\GenericError;
 use Manticoresearch\BuddyTest\Plugin\EmulateElastic\AddEntityHandlerClient;
 use Manticoresearch\BuddyTest\Plugin\EmulateElastic\AddEntityHandlerRecords;
 use PHPUnit\Framework\TestCase;
 
-final class AddEntityHandlerTest extends TestCase {
+final class EntityTest extends TestCase {
 	public function testCreateInsertsNewEntity(): void {
 		$records = new AddEntityHandlerRecords(false);
 
@@ -118,15 +118,14 @@ final class AddEntityHandlerTest extends TestCase {
 	}
 
 	private static function addEntity(AddEntityHandlerRecords $records, bool $createOnly): string {
-		return AddEntityHandler::add(
-			'{"config":{"buildNum":8743}}',
+		$entity = new Entity(
+			new AddEntityHandlerClient($records),
 			'config:3.4.0',
 			'config',
 			'.kibana',
-			'.kibana',
-			new AddEntityHandlerClient($records),
-			$createOnly
+			'.kibana'
 		);
+		return $entity->add('{"config":{"buildNum":8743}}', $createOnly);
 	}
 
 	private function assertQueryMatches(AddEntityHandlerRecords $records, string $pattern): void {
