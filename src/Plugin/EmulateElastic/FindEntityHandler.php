@@ -38,24 +38,21 @@ class FindEntityHandler extends BaseEntityHandler {
 	 */
 	public function run(): Task {
 		$taskFn = static function (Payload $payload, HTTPClient $manticoreClient): TaskResult {
-			[$entityId, $entityIndex] = self::getEntityInfo($payload->path, $manticoreClient);
+			$entity = Entity::fromPath($payload->path, $manticoreClient);
 
-			$systemClient = $manticoreClient->getSystemClient();
-			$query = 'SELECT _source FROM `' . self::ENTITY_TABLE
-				. "` WHERE _id='{$entityId}' AND _index='{$entityIndex}'";
 			/** @var array{error?:string,0:array{data?:array<array{_source:string}>}} $queryResult */
-			$queryResult = $systemClient->sendRequest($query)->getResult();
+			$queryResult = $entity->selectSource()->getResult();
 			if (isset($queryResult['error']) || !isset($queryResult[0]['data']) || !$queryResult[0]['data']) {
 				$resp = [
-					'_id' => $entityId,
-					'_index' => $entityIndex,
+					'_id' => $entity->id,
+					'_index' => $entity->index,
 					'_type' => '_doc',
 					'found' => false,
 				];
 			} else {
 				$resp = [
-					'_id' => $entityId,
-					'_index' => $entityIndex,
+					'_id' => $entity->id,
+					'_index' => $entity->index,
 					'_primary_term' => 1,
 					'_seq_no' => 0,
 					'_source' => simdjson_decode($queryResult[0]['data'][0]['_source'], true),

@@ -29,12 +29,12 @@ class AddEntityHandler extends BaseEntityHandler {
 	 */
 	public function run(): Task {
 		$taskFn = static function (Payload $payload, HTTPClient $manticoreClient): TaskResult {
-			[$entityId, $entityIndex, $entityIndexAlias] = self::getEntityInfo($payload->path, $manticoreClient);
-			$indexType = explode(':', $entityId)[0];
-			self::add($payload->body, $entityId, $indexType, $entityIndex, $entityIndexAlias, $manticoreClient);
+			$entity = Entity::fromPath($payload->path, $manticoreClient);
+			$result = $entity->add($payload->body, $payload->createOnly);
+			self::updateImportedPattern($entity, $payload->body, $manticoreClient);
 
 			return TaskResult::raw(
-				self::buildResponse($entityId, $entityIndex, 'created')
+				self::buildResponse($entity, $result)
 			);
 		};
 
@@ -44,34 +44,19 @@ class AddEntityHandler extends BaseEntityHandler {
 	}
 
 	/**
+	 * Reconcile imported references after a new index pattern is written.
 	 *
+	 * @param Entity $entity
 	 * @param string $entitySource
-	 * @param string $entityId
-	 * @param string $entityType
-	 * @param string $entityIndex
-	 * @param string $entityIndexAlias
-	 * @param HttpClient $manticoreClient
+	 * @param HTTPClient $manticoreClient
 	 * @return void
 	 */
-	public static function add(
+	public static function updateImportedPattern(
+		Entity $entity,
 		string $entitySource,
-		string $entityId,
-		string $entityType,
-		string $entityIndex,
-		string $entityIndexAlias,
 		HTTPClient $manticoreClient
 	): void {
-		$systemClient = $manticoreClient->getSystemClient();
-		$query = 'CREATE TABLE IF NOT EXISTS ' . parent::ENTITY_TABLE
-			. ' (_id string, _index string, _index_alias string, _type string, _source json)';
-		$systemClient->sendRequest($query);
-		$updatedSource = str_replace('\\"', '\\\\"', $entitySource);
-		$query = 'INSERT INTO ' . parent::ENTITY_TABLE . '(_id, _index, _index_alias,  _type, _source) '
-			. "VALUES('{$entityId}', '{$entityIndex}', '{$entityIndexAlias}', '{$entityType}', '{$updatedSource}')";
-		self::executeQuery($query, $manticoreClient, 'entity creation');
-
-		// Checking if there're previously imported entities related to this pattern and updating them
-		if ($entityType !== 'index-pattern') {
+		if ($entity->type !== 'index-pattern') {
 			return;
 		}
 		$importedPatternId = ImportKibanaHandler::checkEntityPatterns(
@@ -82,6 +67,6 @@ class AddEntityHandler extends BaseEntityHandler {
 		if (!$importedPatternId) {
 			return;
 		}
-		ImportKibanaHandler::updateEntityPatterns($importedPatternId, $entityId, $manticoreClient);
+		ImportKibanaHandler::updateEntityPatterns($importedPatternId, $entity->id, $manticoreClient);
 	}
 }
