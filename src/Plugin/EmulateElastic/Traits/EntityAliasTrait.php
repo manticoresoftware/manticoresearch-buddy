@@ -11,7 +11,7 @@
 
 namespace Manticoresearch\Buddy\Base\Plugin\EmulateElastic\Traits;
 
-use Manticoresearch\Buddy\Base\Plugin\EmulateElastic\AddEntityHandler;
+use Manticoresearch\Buddy\Base\Plugin\EmulateElastic\Entity;
 use Manticoresearch\Buddy\Core\ManticoreSearch\Client as HTTPClient;
 use RuntimeException;
 
@@ -115,7 +115,8 @@ trait EntityAliasTrait {
 		$sourceObj['settings']['index']['uuid'] = $uuid;
 		$source = (string)json_encode($sourceObj);
 		$entityId = "settings:{$index}";
-		AddEntityHandler::add($source, $entityId, 'settings', $index, $alias, $manticoreClient);
+		$entity = new Entity($manticoreClient, $entityId, 'settings', $index, $alias);
+		$entity->add($source);
 
 		$query = 'UPDATE ' . parent::ENTITY_TABLE . " SET _index='{$index}' WHERE _index=''";
 		$queryResult = $systemClient->sendRequest($query)->getResult();

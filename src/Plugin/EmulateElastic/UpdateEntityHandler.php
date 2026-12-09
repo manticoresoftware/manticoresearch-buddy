@@ -29,39 +29,24 @@ class UpdateEntityHandler extends BaseEntityHandler {
 	 */
 	public function run(): Task {
 		$taskFn = static function (Payload $payload, HTTPClient $manticoreClient): TaskResult {
-			[$entityId, $entityIndex, $entityIndexAlias] = self::getEntityInfo($payload->path, $manticoreClient);
-			$systemClient = $manticoreClient->getSystemClient();
-			$query = 'SELECT _source FROM `' . parent::ENTITY_TABLE
-			. "` WHERE _id='{$entityId}' AND _index='{$entityIndex}'";
+			$entity = Entity::fromPath($payload->path, $manticoreClient);
 			/** @var array{error?:string,0:array{data?:array<array{_source:string}>}} $queryResult */
-			$queryResult = $systemClient->sendRequest($query)->getResult();
+			$queryResult = $entity->selectSource()->getResult();
 			if (!isset($queryResult[0]['data'])) {
 				throw new \Exception('Unknown error on Kibana entity select');
 			}
 			if (!$queryResult[0]['data']) {
 				/** @var array{doc?:array<mixed>} $payloadObj */
 				$payloadObj = simdjson_decode($payload->body, true);
-				$indexType = explode(':', $entityId)[0];
 				$entitySource = array_key_exists('doc', $payloadObj) ? $payloadObj['doc'] : $payloadObj;
-				AddEntityHandler::add(
-					(string)json_encode($entitySource),
-					$entityId,
-					$indexType,
-					$entityIndex,
-					$entityIndexAlias,
-					$manticoreClient
-				);
+				$source = (string)json_encode($entitySource);
+				$entity->add($source);
+				AddEntityHandler::updateImportedPattern($entity, $source, $manticoreClient);
 			} else {
-				self::update(
-					$payload->body,
-					$queryResult[0]['data'][0]['_source'],
-					$entityId,
-					$entityIndex,
-					$manticoreClient
-				);
+				$entity->update($payload->body, $queryResult[0]['data'][0]['_source']);
 			}
 
-			$response = self::buildResponse($entityId, $entityIndex, 'updated')
+			$response = self::buildResponse($entity, 'updated')
 				+ self::buildUpdateData($payload->body);
 			return TaskResult::raw($response);
 		};
@@ -69,54 +54,6 @@ class UpdateEntityHandler extends BaseEntityHandler {
 		return Task::create(
 			$taskFn, [$this->payload, $this->manticoreClient]
 		)->run();
-	}
-
-	/**
-	 *
-	 * @param string $source
-	 * @param string $prevSource
-	 * @param string $entityId
-	 * @param string $entityIndex
-	 * @param HttpClient $manticoreClient
-	 * @return void
-	 */
-	public static function update(
-		string $source,
-		string $prevSource,
-		string $entityId,
-		string $entityIndex,
-		HTTPClient $manticoreClient
-	): void {
-		/** @var array{doc?:array<mixed>} $sourceObj */
-		$sourceObj = simdjson_decode($source, true);
-		if (!$sourceObj) {
-			$source = str_replace('\\"', '\\\\"', $source);
-			/** @var array{doc?:array<mixed>} $sourceObj */
-			$sourceObj = simdjson_decode($source, true);
-		}
-		if (array_key_exists('doc', $sourceObj)) {
-			$sourceObj = $sourceObj['doc'];
-		}
-		if ($prevSource) {
-			/** @var array<int|string,mixed> $prevSourceObj */
-			$prevSourceObj = simdjson_decode($prevSource, true);
-		} else {
-			$prevSourceObj = [];
-		}
-		foreach ($sourceObj as $k => $v) {
-			if (is_array($v)) {
-				$prevSourceObj[$k] = $v + $prevSourceObj[$k];
-			} else {
-				$prevSourceObj[$k] = $v;
-			}
-		}
-		$updatedSource = str_replace('\\"', '\\\\"', (string)json_encode($prevSourceObj));
-		$query = 'UPDATE ' . self::ENTITY_TABLE
-			. " SET _source='{$updatedSource}' WHERE _id='{$entityId}'";
-		if ($entityIndex) {
-			$query .= " AND _index='{$entityIndex}'";
-		}
-		self::executeQuery($query, $manticoreClient, 'entity update');
 	}
 
 	/**

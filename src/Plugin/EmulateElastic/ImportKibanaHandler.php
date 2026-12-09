@@ -114,13 +114,14 @@ class ImportKibanaHandler extends BaseEntityHandler {
 
 		// Getting Kibana index name by its alias
 		$index = self::getIndexByAlias($manticoreClient);
+		$entity = new Entity($manticoreClient, $entityId, $entityType, $index, self::INDEX_ALIAS);
 		// Checking if the entity has already been imported before
 		/** @var array{found: boolean, source: array<mixed>} $savedEntities */
-		$savedEntities = GetEntityHandler::get($entityId, $index, $manticoreClient);
+		$savedEntities = GetEntityHandler::get($entity);
 		if ($savedEntities['found']) {
-			UpdateEntityHandler::update($entitySource, '', $entityId, $index, $manticoreClient);
+			$entity->update($entitySource, '');
 		} else {
-			AddEntityHandler::add($entitySource, $entityId, $entityType, $index, self::INDEX_ALIAS, $manticoreClient);
+			$entity->add($entitySource);
 		}
 
 		return 1;
