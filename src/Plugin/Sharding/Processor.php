@@ -11,12 +11,26 @@
 
 namespace Manticoresearch\Buddy\Base\Plugin\Sharding;
 
+use ErrorException;
 use Manticoresearch\Buddy\Core\Process\BaseProcessor;
 use Manticoresearch\Buddy\Core\Tool\Buddy;
 
 final class Processor extends BaseProcessor {
+	/** Native errno Swoole reports when the pipe to the processor process is full: EAGAIN = EWOULDBLOCK = 11. */
+	private const WRITE_BACKPRESSURE_ERRNO = 11;
+
+	/**
+	 * The whole native warning Swoole\Process::write() raises on that errno, e.g.
+	 * "Swoole\Process::write(): write() failed, Error: Resource temporarily unavailable[11]".
+	 */
+	private const WRITE_BACKPRESSURE_WARNING = '/^Swoole\\\\Process::write\(\): write\(\) failed, Error: .+\['
+		. self::WRITE_BACKPRESSURE_ERRNO . '\]$/';
+
 	protected Operator $operator;
 	protected int $tickerId;
+
+	/** Whether the ongoing backpressure episode is already reported, so a full pipe does not spam the log. */
+	private bool $pingBackpressureReported = false;
 
 	/**
 	 * Start the processor
@@ -24,7 +38,38 @@ final class Processor extends BaseProcessor {
 	 */
 	public function start(): array {
 		Buddy::debugvv('Starting sharding processor');
-		return [[fn() => $this->execute('ping'), 1]];
+		return [[fn() => $this->dispatchPing(), 1]];
+	}
+
+	/**
+	 * Dispatch the periodic ping to the processor process
+	 *
+	 * The ping is fire-and-forget and safely deferrable, so the native backpressure warning of a full pipe
+	 * must not kill the worker: we report the episode once and let the next scheduled tick try again.
+	 * Every other failure keeps its original semantics.
+	 * @return void
+	 */
+	private function dispatchPing(): void {
+		try {
+			$this->execute('ping');
+		} catch (ErrorException $e) {
+			$isBackpressure = $e->getSeverity() === E_WARNING
+				&& preg_match(self::WRITE_BACKPRESSURE_WARNING, $e->getMessage()) === 1;
+			if (!$isBackpressure) {
+				throw $e;
+			}
+
+			if (!$this->pingBackpressureReported) {
+				$this->pingBackpressureReported = true;
+				Buddy::warning(
+					'Sharding ping was not delivered: the processor pipe is full (EAGAIN), the next tick will retry'
+				);
+			}
+
+			return;
+		}
+
+		$this->pingBackpressureReported = false;
 	}
 
 	/**
