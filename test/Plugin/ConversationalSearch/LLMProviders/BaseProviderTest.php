@@ -23,6 +23,40 @@ class BaseProviderTest extends TestCase {
 		// Nothing to clean up
 	}
 
+	public function testApplySettingsToClientOnlySetsMaxTokens(): void {
+		$client = $this->createMock(Llm::class);
+		$client->expects($this->once())->method('setMaxTokens')->with(1000)->willReturnSelf();
+		$client->expects($this->never())->method($this->logicalNot($this->equalTo('setMaxTokens')));
+
+		$method = new ReflectionMethod($this->provider, 'applySettingsToClient');
+		$method->invoke(
+			$this->provider, $client, [
+				'max_tokens' => '1000',
+				'temperature' => 0.7,
+				'top_p' => 0.9,
+				'frequency_penalty' => 0.1,
+				'presence_penalty' => 0.2,
+			]
+		);
+	}
+
+	public function testApplySettingsToToolBuilderOnlySetsMaxTokens(): void {
+		$builder = $this->createMock(ToolBuilder::class);
+		$builder->expects($this->once())->method('setMaxTokens')->with(1000)->willReturnSelf();
+		$builder->expects($this->never())->method($this->logicalNot($this->equalTo('setMaxTokens')));
+
+		$method = new ReflectionMethod($this->provider, 'applySettingsToToolBuilder');
+		$method->invoke(
+			$this->provider, $builder, [
+				'max_tokens' => '1000',
+				'temperature' => 0.7,
+				'top_p' => 0.9,
+				'frequency_penalty' => 0.1,
+				'presence_penalty' => 0.2,
+			]
+		);
+	}
+
 	public function testGetSettingsMergesOverrides(): void {
 		$config = [
 			'settings' => ['api_key' => 'sk-test', 'timeout' => 30, 'temperature' => 0.5, 'max_tokens' => 500],
