@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7b49f3eb7d98a5e7a4bd32b7240834a9",
+    "content-hash": "f995fddfec3c3420957a60d231ae4662",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1177,16 +1177,16 @@
         },
         {
             "name": "manticoresoftware/buddy-core",
-            "version": "dev-main",
+            "version": "dev-fix/crash-on-ping",
             "source": {
                 "type": "git",
                 "url": "https://github.com/manticoresoftware/buddy-core.git",
-                "reference": "3803e72b4ab6cafcdd1e9ba7c9a7b3d8b8ea481c"
+                "reference": "52bb3d9cca63a34d34b3d564df8d8488cd77025e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/manticoresoftware/buddy-core/zipball/3803e72b4ab6cafcdd1e9ba7c9a7b3d8b8ea481c",
-                "reference": "3803e72b4ab6cafcdd1e9ba7c9a7b3d8b8ea481c",
+                "url": "https://api.github.com/repos/manticoresoftware/buddy-core/zipball/52bb3d9cca63a34d34b3d564df8d8488cd77025e",
+                "reference": "52bb3d9cca63a34d34b3d564df8d8488cd77025e",
                 "shasum": ""
             },
             "require": {
@@ -1202,7 +1202,6 @@
                 "slevomat/coding-standard": "^8.5",
                 "squizlabs/php_codesniffer": "^3.7"
             },
-            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -1223,9 +1222,9 @@
             "description": "The Buddy Core to develop your own plugin for Manticore Search",
             "support": {
                 "issues": "https://github.com/manticoresoftware/buddy-core/issues",
-                "source": "https://github.com/manticoresoftware/buddy-core/tree/main"
+                "source": "https://github.com/manticoresoftware/buddy-core/tree/fix/crash-on-ping"
             },
-            "time": "2026-11-25T13:41:26+00:00"
+            "time": "2026-12-14T11:44:56+00:00"
         },
         {
             "name": "manticoresoftware/manticoresearch-backup",
@@ -6101,10 +6100,10 @@
     },
     "prefer-stable": false,
     "prefer-lowest": false,
-    "platform": [],
-    "platform-dev": [],
+    "platform": {},
+    "platform-dev": {},
     "platform-overrides": {
         "php": "8.1.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.9.0"
 }
