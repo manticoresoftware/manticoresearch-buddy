@@ -124,15 +124,11 @@ $server->beforeStart(
 	// We need to run it outside of couroutine so do it before
 	->beforeStart(
 		static function () use ($server) {
-			$tickers = QueryProcessor::startPlugins(
+			QueryProcessor::startPlugins(
 				static function ($p) use (&$server) {
 					$server->addProcess($p);
 				}
 			);
-
-			foreach ($tickers as [$fn, $period]) {
-				$server->addTicker($fn, $period);
-			}
 		}
 	)
 	->beforeStart(
