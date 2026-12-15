@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f995fddfec3c3420957a60d231ae4662",
+    "content-hash": "7b49f3eb7d98a5e7a4bd32b7240834a9",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -1177,16 +1177,16 @@
         },
         {
             "name": "manticoresoftware/buddy-core",
-            "version": "dev-fix/crash-on-ping",
+            "version": "dev-main",
             "source": {
                 "type": "git",
                 "url": "https://github.com/manticoresoftware/buddy-core.git",
-                "reference": "52bb3d9cca63a34d34b3d564df8d8488cd77025e"
+                "reference": "f05c9b2005c539d3261e0506d35aa912e084dd7d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/manticoresoftware/buddy-core/zipball/52bb3d9cca63a34d34b3d564df8d8488cd77025e",
-                "reference": "52bb3d9cca63a34d34b3d564df8d8488cd77025e",
+                "url": "https://api.github.com/repos/manticoresoftware/buddy-core/zipball/f05c9b2005c539d3261e0506d35aa912e084dd7d",
+                "reference": "f05c9b2005c539d3261e0506d35aa912e084dd7d",
                 "shasum": ""
             },
             "require": {
@@ -1202,6 +1202,7 @@
                 "slevomat/coding-standard": "^8.5",
                 "squizlabs/php_codesniffer": "^3.7"
             },
+            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -1222,9 +1223,9 @@
             "description": "The Buddy Core to develop your own plugin for Manticore Search",
             "support": {
                 "issues": "https://github.com/manticoresoftware/buddy-core/issues",
-                "source": "https://github.com/manticoresoftware/buddy-core/tree/fix/crash-on-ping"
+                "source": "https://github.com/manticoresoftware/buddy-core/tree/main"
             },
-            "time": "2026-12-14T11:44:56+00:00"
+            "time": "2026-12-15T07:25:57+00:00"
         },
         {
             "name": "manticoresoftware/manticoresearch-backup",
