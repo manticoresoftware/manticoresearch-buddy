@@ -1181,12 +1181,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/manticoresoftware/buddy-core.git",
-                "reference": "f05c9b2005c539d3261e0506d35aa912e084dd7d"
+                "reference": "72c96e4110d3a80b0c195a6cc44e5a1ffabafed9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/manticoresoftware/buddy-core/zipball/f05c9b2005c539d3261e0506d35aa912e084dd7d",
-                "reference": "f05c9b2005c539d3261e0506d35aa912e084dd7d",
+                "url": "https://api.github.com/repos/manticoresoftware/buddy-core/zipball/72c96e4110d3a80b0c195a6cc44e5a1ffabafed9",
+                "reference": "72c96e4110d3a80b0c195a6cc44e5a1ffabafed9",
                 "shasum": ""
             },
             "require": {
@@ -1225,7 +1225,7 @@
                 "issues": "https://github.com/manticoresoftware/buddy-core/issues",
                 "source": "https://github.com/manticoresoftware/buddy-core/tree/main"
             },
-            "time": "2026-12-15T07:25:57+00:00"
+            "time": "2026-12-16T10:46:53+00:00"
         },
         {
             "name": "manticoresoftware/manticoresearch-backup",
