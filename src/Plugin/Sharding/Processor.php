@@ -24,7 +24,7 @@ final class Processor extends BaseProcessor {
 	 */
 	public function start(): array {
 		Buddy::debugvv('Starting sharding processor');
-		return [[fn() => $this->execute('ping'), 1]];
+		return [[fn() => $this->ping(), 1]];
 	}
 
 	/**
