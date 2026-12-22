@@ -190,23 +190,11 @@ class LlmProvider {
 	 * @param array<string, mixed> $settings
 	 */
 	private function applySettingsToClient(\Llm $llm, array $settings): void {
-		if (isset($settings['temperature']) && is_numeric($settings['temperature'])) {
-			$llm->setTemperature((float)$settings['temperature']);
-		}
-		if (isset($settings['max_tokens']) && is_numeric($settings['max_tokens'])) {
-			$llm->setMaxTokens((int)$settings['max_tokens']);
-		}
-		if (isset($settings['top_p']) && is_numeric($settings['top_p'])) {
-			$llm->setTopP((float)$settings['top_p']);
-		}
-		if (isset($settings['frequency_penalty']) && is_numeric($settings['frequency_penalty'])) {
-			$llm->setFrequencyPenalty((float)$settings['frequency_penalty']);
-		}
-		if (!isset($settings['presence_penalty']) || !is_numeric($settings['presence_penalty'])) {
+		if (!isset($settings['max_tokens']) || !is_numeric($settings['max_tokens'])) {
 			return;
 		}
 
-		$llm->setPresencePenalty((float)$settings['presence_penalty']);
+		$llm->setMaxTokens((int)$settings['max_tokens']);
 	}
 
 	/**
@@ -214,9 +202,6 @@ class LlmProvider {
 	 * @param array<string, mixed> $settings
 	 */
 	private function applySettingsToToolBuilder(\ToolBuilder $toolBuilder, array $settings): void {
-		if (isset($settings['temperature']) && is_numeric($settings['temperature'])) {
-			$toolBuilder->setTemperature((float)$settings['temperature']);
-		}
 		if (!isset($settings['max_tokens']) || !is_numeric($settings['max_tokens'])) {
 			return;
 		}
