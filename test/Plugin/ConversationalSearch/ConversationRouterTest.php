@@ -61,6 +61,48 @@ final class ConversationRouterTest extends TestCase {
 		$this->assertSame('Find shows like Game of Thrones', $result->standaloneQuestion);
 	}
 
+	public function testImplicitTopicChangePromptRequestsSearchInKnnAndHybrid(): void {
+		$history = new ConversationHistory(
+			[
+				['role' => 'user', 'message' => 'What is RAG?'],
+				['role' => 'assistant', 'message' => 'RAG retrieves documents.'],
+				['role' => 'user', 'message' => 'Its boring'],
+				['role' => 'assistant', 'message' => 'Would you prefer another subject?'],
+			]
+		);
+		foreach (['what about movies?', 'Movies'] as $query) {
+			foreach (['knn', 'hybrid'] as $strategy) {
+				$provider = $this->createMock(LlmProvider::class);
+				$provider->expects($this->once())->method('generateToolCall')->with(
+					$this->callback(
+						static fn (string $prompt): bool => str_contains(
+							$prompt, 'If the latest message names a subject to look up, choose SEARCH'
+						) && str_contains($prompt, 'invitation to pick another subject')
+							&& str_contains($prompt, 'Naming a new subject is a topic change, not CHAT')
+							&& !str_contains($prompt, 'For example, "what about movies?"')
+							&& str_contains($prompt, 'Do not infer a search request from')
+							&& str_contains($prompt, 'Would you prefer another subject?')
+							&& str_contains($prompt, "  $query</Question>")
+					)
+				)->willReturn(
+					$this->rawToolResponse(
+						[
+							'route' => ConversationRoute::SEARCH,
+							'standalone_question' => 'What movies are in the documents?',
+							'exclude_query' => '',
+							'reason' => 'New topic',
+							...($strategy === 'hybrid' ? ['lexical_terms' => ['movies']] : []),
+						]
+					)
+				);
+				$this->assertSame(
+					ConversationRoute::SEARCH,
+					(new ConversationRouter())->route($query, $history, $provider, [], $strategy)->route
+				);
+			}
+		}
+	}
+
 	public function testNamedExclusionIsSeparateFromPositiveQuestion(): void {
 		$provider = $this->createMock(LlmProvider::class);
 		$provider->method('generateToolCall')->willReturn(
