@@ -169,6 +169,10 @@ final class ConversationRouter {
 			. "Rules:\n"
 			. '- Corrections, clarifications, constraints, topic changes, and applicability challenges are '
 			. ConversationRoute::SEARCH . ".\n"
+			. '- If the latest message names a subject to look up, choose SEARCH, even when it is '
+			. 'a short reply to the assistant\'s clarifying question or invitation to pick another subject. '
+			. 'Naming a new subject is a topic change, not CHAT. Do not infer a search request from '
+			. "a greeting, thanks, or acknowledgement that merely mentions an earlier subject.\n"
 			. '- If the conversation history only mentions an entity
 			but does not contain the requested detail, '
 			. 'this is ' . ConversationRoute::SEARCH . ".\n"
