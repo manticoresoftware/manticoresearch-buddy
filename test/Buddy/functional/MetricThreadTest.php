@@ -62,7 +62,9 @@ class MetricThreadTest extends TestCase {
 		$output = [];
 		exec('grep metric: ' . static::SEARCHD_LOG_PATH, $output);
 		$executes = implode(PHP_EOL, $output);
-		$this->assertStringContainsString('metric: add ["invocation",1]', $executes);
-		$this->assertStringContainsString('metric: checkAndSnapshot', $executes);
+		$this->assertStringContainsString('metric: invocation 1', $executes);
+
+		$snapshots = (string)system('grep "running metric snapshot" ' . static::SEARCHD_LOG_PATH);
+		$this->assertStringContainsString('running metric snapshot', $snapshots);
 	}
 }
