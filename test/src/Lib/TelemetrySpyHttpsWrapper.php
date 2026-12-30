@@ -11,6 +11,8 @@
 
 namespace Manticoresearch\BuddyTest\Lib;
 
+use Closure;
+
 // PHP's streamWrapper interface fixes both the method names (snake_case) and
 // the signatures, so several parameters here are required but unused.
 // phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
@@ -26,6 +28,7 @@ final class TelemetrySpyHttpsWrapper {
 	/** @var array<mixed> */
 	public static array $contextOptions = [];
 	public static string $lastUrl = '';
+	public static ?Closure $onOpen = null;
 
 	/** @var resource|null */
 	public $context;
@@ -34,6 +37,9 @@ final class TelemetrySpyHttpsWrapper {
 	public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool {
 		self::$lastUrl = $path;
 		self::$contextOptions = is_resource($this->context) ? stream_context_get_options($this->context) : [];
+		if (self::$onOpen !== null) {
+			(self::$onOpen)();
+		}
 		return true;
 	}
 

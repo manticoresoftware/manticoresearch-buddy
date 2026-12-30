@@ -100,14 +100,14 @@ $server->beforeStart(
 )
 	->onStart(
 		static function () {
-			buddy_metric('invocation', 1);
+			buddy_metric('invocation');
 			$settings = QueryProcessor::getSettings();
 			$crashDetector = new CrashDetector($settings);
 			if (!$crashDetector->hadCrash()) {
 				return;
 			}
 
-			buddy_metric('crash', 1);
+			buddy_metric('crash');
 		}
 	)
 	->beforeStart(
@@ -133,8 +133,9 @@ $server->beforeStart(
 	)
 	->beforeStart(
 		static function () use ($server) {
-			$process = MetricThread::instance()->process;
-			$server->addProcess($process);
+			$metricThread = MetricThread::instance();
+			$metricThread->getProcess()->setTickers($metricThread->start());
+			$server->addProcess($metricThread->getProcess()->process);
 		}
 	)
 	->addHandler('request', EventHandler::request(...))
@@ -144,17 +145,6 @@ $server->beforeStart(
 			Buddy::debugv("memory usage: {$formatted}");
 		}, 60
 	);
-
-if (is_telemetry_enabled()) {
-	$server->addTicker(
-		static function () {
-			MetricThread::instance()->execute(
-				'checkAndSnapshot',
-				[ConfigManager::getInt('TELEMETRY_PERIOD', 300)]
-			);
-		}, 10
-	);
-}
 
 try {
 	$server->start();

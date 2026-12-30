@@ -16,19 +16,18 @@ use Manticoresearch\Buddy\Base\Lib\MetricThread;
 use Manticoresearch\Buddy\Core\Tool\ConfigManager;
 
 /**
- * Emit metric into the separate thread
+ * Count one occurrence of the event for telemetry
  *
  * @param string $name
- * @param int|float $value
  * @return void
  */
-function buddy_metric(string $name, int|float $value) {
+function buddy_metric(string $name) {
 	// Do nothing when no telemetry enabled
 	if (!is_telemetry_enabled()) {
 		return;
 	}
 
-	MetricThread::instance()->execute('add', [$name, $value]);
+	MetricThread::instance()->count($name);
 }
 
 /**

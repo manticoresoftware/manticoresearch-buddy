@@ -11,26 +11,28 @@
 
 namespace Manticoresearch\Buddy\Base\Lib;
 
-use Manticoresearch\Buddy\Core\Process\ProcessReader;
+use Manticoresearch\Buddy\Core\ManticoreSearch\Client;
+use Manticoresearch\Buddy\Core\Process\BaseProcessor;
 use Manticoresearch\Buddy\Core\Tool\Buddy;
-use Manticoresearch\Buddy\Core\Tool\Strings;
+use Manticoresearch\Buddy\Core\Tool\ConfigManager;
 use Psr\Container\ContainerInterface;
-use Swoole\Process;
+use Swoole\Table;
 
-// This is class that allows us to run separate thread for telemetry collection
 /**
- * You should check Metric component to find out which methods are available
+ * Separate process that collects telemetry and sends it
  *
- * <code>
- * 	$thread = MetricThread::create();
- * 	$thread->execute("add", ["hello", 34]);
- * 	# your code goes here
- * 	$thread->execute("add", ["hello", 34]);
- * 	# some code and finally we can send it
- * 	$thread->execute("send");
- * </code>
+ * Every Buddy process counts its events in shared memory, and the snapshot
+ * runs on a ticker inside this process. Nothing periodic or per request goes
+ * through its pipe, so a slow snapshot can no longer fill the pipe and crash
+ * the process that writes to it.
  */
-final class MetricThread {
+final class MetricThread extends BaseProcessor {
+	/** How often the process checks whether a snapshot is due */
+	const SNAPSHOT_CHECK_SECONDS = 10;
+
+	/** Distinct event names that fit in shared memory: one per plugin plus a few of Buddy's own */
+	const MAX_EVENT_NAMES = 1024;
+
 	/** @var static */
 	protected static self $instance;
 
@@ -38,8 +40,8 @@ final class MetricThread {
 	// We set this on initialization (init.php) so we are sure we have it in class
 	protected static ContainerInterface $container;
 
-	public function __construct(public readonly Process $process) {
-	}
+	/** Event counts shared by all Buddy processes, so counting needs no message */
+	protected static Table $events;
 
 	/**
 	 * Setter for container property
@@ -47,83 +49,75 @@ final class MetricThread {
 	 * @param ContainerInterface $container
 	 *  The container object to resolve the executor's dependencies in case such exist
 	 * @return void
-	 *  The CommandExecutorInterface to execute to process the final query
 	 */
 	public static function setContainer(ContainerInterface $container): void {
 		self::$container = $container;
 	}
 
 	/**
-	 * @return void
-	 */
-	public static function destroy(): void {
-		if (!isset(static::$instance)) {
-			return;
-		}
-
-		static::$instance->process->exit();
-	}
-
-	/**
 	 * Get single instance of the thread for metrics
 	 *
+	 * It must be created before the server forks its processes,
+	 * so all of them share the same event counts
 	 * @return static
 	 */
 	public static function instance(): static {
 		if (!isset(static::$instance)) {
-			static::$instance = static::create();
+			static::$events = new Table(static::MAX_EVENT_NAMES);
+			static::$events->column('count', Table::TYPE_INT);
+			static::$events->create();
+			static::$instance = new static();
 		}
 
 		return static::$instance;
 	}
 
 	/**
-	 * Create runtime for running as a single thread and return instance
-	 *
-	 * @return self
+	 * @return array<array{0:callable,1:int}>
 	 */
-	public static function create(): self {
-		$process = new Process(
-			static function (Process $worker) {
-				$name = Buddy::getProcessName(Strings::classNameToIdentifier(static::class));
-				swoole_set_process_name($name);
-				chdir(sys_get_temp_dir());
+	public function start(): array {
+		if (!is_telemetry_enabled()) {
+			return [];
+		}
 
-				/** @var \Manticoresearch\Buddy\Core\ManticoreSearch\Client $client */
-				$client = static::$container->get('manticoreClient');
-				$metric = Metric::instance($client);
-				while (true) {
-					$reader = ProcessReader::read($worker);
-					foreach ($reader as $msg) {
-						if (!is_string($msg)) {
-							throw new \Exception('Incorrect data received');
-						}
-						$msg = unserialize($msg);
-						if (!is_array($msg)) {
-							throw new \Exception('Incorrect data received');
-						}
-						[$method, $args] = $msg;
-						$metric->$method(...$args);
-					}
-				}
-			}, true, 2, true
-		);
-		return new self($process);
+		return [[fn() => $this->snapshot(), static::SNAPSHOT_CHECK_SECONDS]];
 	}
 
 	/**
-	 * Executor of the Metric component in separate thread
+	 * Count one occurrence of the event, from any Buddy process
 	 *
-	 * @param string $method
-	 *  Which method we want to execute
-	 * @param mixed[] $args
-	 *  Arguments that will be expanded to pass to the method
-	 * @return static
+	 * @param string $name
+	 * @return void
 	 */
-	public function execute(string $method, array $args = []): static {
-		Buddy::debugvv("metric: $method " . json_encode($args));
-		$packet = ProcessReader::packMessage([$method, $args]);
-		$this->process->write($packet);
-		return $this;
+	public function count(string $name): void {
+		static::$events->incr($name, 'count');
+	}
+
+	/**
+	 * Hand the counted events to the metric and send a snapshot when it is due
+	 *
+	 * @return void
+	 */
+	private function snapshot(): void {
+		/** @var Client $client */
+		$client = static::$container->get('manticoreClient');
+		$metric = Metric::instance($client);
+		/** @var string $name */
+		/** @var int $count */
+		foreach (static::$events as $name => ['count' => $count]) {
+			if ($count === 0) {
+				continue;
+			}
+
+			// Subtract only what was read: events counted meanwhile wait for the next pass
+			static::$events->decr($name, 'count', $count);
+			Buddy::debugvv("metric: {$name} {$count}");
+			// One sample per event, the same batch the per-event messages built before
+			for ($i = 0; $i < $count; $i++) {
+				$metric->add($name, 1);
+			}
+		}
+
+		$metric->checkAndSnapshot(ConfigManager::getInt('TELEMETRY_PERIOD', 300));
 	}
 }
