@@ -25,13 +25,30 @@ final class TelemetryBackpressureTest extends TestCase {
 	private const EVENTS_PER_WRITER = 10000;
 	private const TIMEOUT_SECONDS = 10;
 
-	/**
-	 * Isolate the telemetry configuration, singleton and HTTPS stream wrapper.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
 	public function testEventsSurviveSlowTelemetrySend(): void {
+		// Use a fresh CLI process instead of PHPUnit's process isolation: Buddy's
+		// error handler turns the isolated runner's rewind(STDOUT) warning into an exception.
+		if (getenv('BUDDY_TELEMETRY_BACKPRESSURE_CHILD') === '1') {
+			$this->runScenario();
+			return;
+		}
+
+		$root = dirname(__DIR__, 4);
+		$command = 'BUDDY_TELEMETRY_BACKPRESSURE_CHILD=1 '
+			. escapeshellarg(PHP_BINARY) . ' -d memory_limit=4G '
+			. escapeshellarg($root . '/vendor/bin/phpunit')
+			. ' --do-not-cache-result --colors=never --configuration '
+			. escapeshellarg($root . '/phpunit.xml') . ' '
+			. escapeshellarg(__FILE__) . ' 2>&1';
+		$output = [];
+		$exitCode = 0;
+		exec($command, $output, $exitCode);
+		$result = implode(PHP_EOL, $output);
+		self::assertSame(0, $exitCode, $result);
+		self::assertStringContainsString('OK (1 test,', $result);
+	}
+
+	private function runScenario(): void {
 		ConfigManager::set('TELEMETRY', '1');
 		ConfigManager::set('TELEMETRY_PERIOD', '0');
 		$this->mockDaemon();
@@ -49,8 +66,8 @@ final class TelemetryBackpressureTest extends TestCase {
 
 		$workers = [];
 		$exits = [];
-		stream_wrapper_unregister('https');
-		stream_wrapper_register('https', TelemetrySpyHttpsWrapper::class);
+		self::assertTrue(stream_wrapper_unregister('https'));
+		self::assertTrue(stream_wrapper_register('https', TelemetrySpyHttpsWrapper::class));
 		try {
 			for ($i = 0; $i < self::WRITERS; $i++) {
 				$worker = self::makeWriter($gate);
