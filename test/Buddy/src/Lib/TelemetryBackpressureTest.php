@@ -109,10 +109,11 @@ final class TelemetryBackpressureTest extends TestCase {
 					'SHOW SETTINGS' => [['Setting_name' => 'searchd.data_dir', 'Value' => '']],
 					default => [],
 				};
-				return Response::fromBody(json_encode(
+				$body = json_encode(
 					[['data' => $data, 'total' => sizeof($data), 'error' => '', 'warning' => '']],
 					JSON_THROW_ON_ERROR
-				));
+				);
+				return Response::fromBody($body);
 			}
 		);
 		$container = $this->createMock(ContainerInterface::class);
